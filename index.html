@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cine TV</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0a0a">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET & BASE ─────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:         #111111;
+  --surface:    #1c1c1c;
+  --surface2:   #252525;
+  --surface3:   #2e2e2e;
+  --accent:     #e8700a;
+  --accent-dim: #b35608;
+  --accent-glow:rgba(232,112,10,0.15);
+  --text:       #f0f0f0;
+  --muted:      #888;
+  --border:     #2a2a2a;
+  --border-active: #444;
+  --danger:     #e74c3c;
+  --success:    #2ecc71;
+  --radius:     12px;
+  --radius-sm:  8px;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body:    'Inter', sans-serif;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+}
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+::selection { background: var(--accent); color: #fff; }
+
+/* ─── SCREENS ─────────────────────────────────────── */
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: flex; }
+
+/* ─── AUTH SCREEN ─────────────────────────────────── */
+#screen-auth {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  position: relative;
+  overflow: hidden;
+  min-height: 100vh;
+}
+
+/* Ambient glow bg */
+#screen-auth::before {
+  content: '';
+  position: fixed;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(232,112,10,0.07) 0%, transparent 70%);
+  top: -150px; right: -150px;
+  pointer-events: none;
+}
+#screen-auth::after {
+  content: '';
+  position: fixed;
+  width: 360px; height: 360px;
+  background: radial-gradient(circle, rgba(232,112,10,0.05) 0%, transparent 70%);
+  bottom: -80px; left: -80px;
+  pointer-events: none;
+}
+
+/* ─── AUTH CARD ───────────────────────────────────── */
+.auth-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 40px 36px;
+  width: 100%;
+  max-width: 420px;
+  position: relative;
+  z-index: 1;
+  animation: fadeUp .35s ease both;
+}
+
+@media (max-width: 480px) {
+  .auth-card { padding: 32px 22px; border-radius: 14px; }
+}
+
+/* ─── LOGO ────────────────────────────────────────── */
+.auth-logo {
+  font-family: var(--font-display);
+  font-size: 30px;
+  letter-spacing: 2px;
+  color: var(--accent);
+  margin-bottom: 4px;
+  display: block;
+  user-select: none;
+  text-align: center; /* ← centralizado */
+}
+.auth-logo span { color: var(--text); }
+.auth-tagline {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 32px;
+  text-align: center; /* ← centralizado */
+}
+
+/* ─── TAB SWITCHER ────────────────────────────────── */
+.tab-switcher {
+  display: flex;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  margin-bottom: 28px;
+  gap: 3px;
+}
+.tab-btn {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .2s, color .2s, box-shadow .2s;
+}
+.tab-btn.active {
+  background: var(--surface3);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0,0,0,.4);
+}
+
+/* ─── FORM ────────────────────────────────────────── */
+.form-group { margin-bottom: 14px; }
+.form-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+.form-input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 13px 15px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition: border-color .2s, background .2s;
+}
+.form-input:focus {
+  border-color: var(--border-active);
+  background: var(--surface3);
+}
+.form-input::placeholder { color: #555; }
+
+/* ─── DEVICE SELECTOR ─────────────────────────────── */
+.device-selector {
+  display: flex;
+  gap: 8px;
+}
+.device-option {
+  flex: 1;
+  padding: 11px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface2);
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color .2s, color .2s, background .2s;
+  user-select: none;
+}
+.device-option:hover { border-color: var(--border-active); color: var(--text); }
+.device-option.selected {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+/* ─── BUTTONS ─────────────────────────────────────── */
+.btn-primary {
+  width: 100%;
+  padding: 15px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 1.2px;
+  cursor: pointer;
+  transition: background .2s, transform .15s, box-shadow .2s;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-dim);
+  box-shadow: 0 4px 16px rgba(232,112,10,.3);
+  transform: translateY(-1px);
+}
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color .2s, color .2s;
+}
+.btn-ghost:hover { border-color: var(--border-active); color: var(--text); }
+
+/* ─── ERROR MSG ───────────────────────────────────── */
+.error-msg {
+  color: var(--danger);
+  font-size: 12px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: rgba(231,76,60,.08);
+  border: 1px solid rgba(231,76,60,.2);
+  border-radius: var(--radius-sm);
+  display: none;
+  line-height: 1.5;
+}
+.error-msg.show { display: block; }
+
+/* ─── TERMS ───────────────────────────────────────── */
+.terms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.terms-check input[type="checkbox"] {
+  margin-top: 3px;
+  accent-color: var(--accent);
+  width: 15px; height: 15px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.terms-check label {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+/* ─── PLAN GRID ───────────────────────────────────── */
+.plan-intro {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 14px;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  font-weight: 600;
+}
+.plan-grid { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+
+.plan-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+  background: var(--surface2);
+  user-select: none;
+}
+.plan-card:hover { border-color: var(--border-active); }
+.plan-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+.plan-name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: .6px;
+  color: var(--text);
+}
+.plan-days { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.plan-price {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: .5px;
+  color: var(--accent);
+}
+.plan-currency { font-size: 11px; color: var(--muted); }
+
+/* ─── REGISTER STEP NAV ───────────────────────────── */
+.step-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.step-tag {
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--accent-glow);
+  border: 1px solid rgba(232,112,10,.25);
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+
+/* ─── DIVIDER ─────────────────────────────────────── */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ─── WELCOME SCREEN ──────────────────────────────── */
+#screen-welcome {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.welcome-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 48px 36px;
+  max-width: 380px;
+  width: 100%;
+  animation: fadeUp .35s ease both;
+}
+
+.welcome-icon-wrap {
+  width: 72px; height: 72px;
+  background: var(--accent-glow);
+  border: 2px solid rgba(232,112,10,.3);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  margin: 0 auto 24px;
+  animation: pulseRing 2.2s infinite;
+}
+
+@keyframes pulseRing {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(232,112,10,.3); }
+  50% { box-shadow: 0 0 0 14px rgba(232,112,10,0); }
+}
+
+.welcome-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: 1px;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.welcome-text {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 28px;
+}
+
+.polling-dots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+.polling-dots span {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: .3;
+  animation: dotBounce 1.3s infinite;
+}
+.polling-dots span:nth-child(2) { animation-delay: .2s; }
+.polling-dots span:nth-child(3) { animation-delay: .4s; }
+
+@keyframes dotBounce {
+  0%, 80%, 100% { opacity: .3; transform: scale(1); }
+  40% { opacity: 1; transform: scale(1.35); }
+}
+
+/* ─── SESSION ALERT ───────────────────────────────── */
+.session-alert {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.88);
+  z-index: 9999;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  backdrop-filter: blur(6px);
+}
+.session-alert.show { display: flex; }
+.session-alert-icon { font-size: 52px; margin-bottom: 18px; }
+.session-alert h2 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  letter-spacing: .8px;
+  margin-bottom: 10px;
+}
+.session-alert p { color: var(--muted); font-size: 14px; max-width: 280px; line-height: 1.6; }
+
+/* ─── TOAST ───────────────────────────────────────── */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  pointer-events: none;
+}
+.toast {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  pointer-events: auto;
+  animation: fadeUp .2s ease;
+  white-space: nowrap;
+}
+.toast.success { border-left: 3px solid var(--success); }
+.toast.error   { border-left: 3px solid var(--danger);  }
+.toast.info    { border-left: 3px solid var(--accent);  }
+
+/* ─── SPINNER ─────────────────────────────────────── */
+.spinner {
+  display: inline-block;
+  width: 15px; height: 15px;
+  border: 2px solid rgba(255,255,255,.2);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── ANIMATIONS ──────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ AUTH SCREEN ═══════════ -->
+<div id="screen-auth" class="screen active">
+  <div class="auth-card">
+
+    <span class="auth-logo">CINE<span>TV</span></span>
+    <p class="auth-tagline">A tua plataforma de filmes e séries</p>
+
+    <!-- Tab switcher -->
+    <div class="tab-switcher">
+      <button class="tab-btn active" id="tab-login"    onclick="window.switchTab('login')">Entrar</button>
+      <button class="tab-btn"        id="tab-register" onclick="window.switchTab('register')">Criar Conta</button>
+    </div>
+
+    <!-- ── LOGIN FORM ─────────────────── -->
+    <div id="form-login">
+      <div class="form-group">
+        <label class="form-label">E-mail</label>
+        <input type="email" id="login-email" class="form-input" placeholder="exemplo@email.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Senha</label>
+        <input type="password" id="login-password" class="form-input" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Dispositivo</label>
+        <div class="device-selector">
+          <div class="device-option selected" data-val="Desktop" onclick="window.selectDevice('login', this)">💻 Desktop</div>
+          <div class="device-option"          data-val="Mobile"  onclick="window.selectDevice('login', this)">📱 Mobile</div>
+        </div>
+      </div>
+      <div class="error-msg" id="login-error"></div>
+      <button class="btn-primary" id="btn-login" onclick="window.doLogin()">ENTRAR</button>
+    </div>
+
+    <!-- ── REGISTER FORM ──────────────── -->
+    <div id="form-register" style="display:none;">
+
+      <!-- STEP 1 — PLANO -->
+      <div id="register-step-1">
+        <p class="plan-intro">Escolha o plano de acesso</p>
+        <div class="plan-grid">
+          <div class="plan-card" onclick="window.selectPlan(this,'daily',20,1,'Diário')">
+            <div>
+              <div class="plan-name">Diário</div>
+              <div class="plan-days">1 dia de acesso</div>
+            </div>
+            <div class="plan-price">20<span class="plan-currency"> MT</span></div>
+          </div>
+          <div class="plan-card" onclick="window.selectPlan(this,'weekly',50,7,'Semanal')">
+            <div>
+              <div class="plan-name">Semanal</div>
+              <div class="plan-days">7 dias de acesso</div>
+            </div>
+            <div class="plan-price">50<span class="plan-currency"> MT</span></div>
+          </div>
+          <div class="plan-card" onclick="window.selectPlan(this,'monthly',100,30,'Mensal')">
+            <div>
+              <div class="plan-name">Mensal</div>
+              <div class="plan-days">30 dias de acesso</div>
+            </div>
+            <div class="plan-price">100<span class="plan-currency"> MT</span></div>
+          </div>
+        </div>
+        <button class="btn-primary" id="btn-next-plan" disabled onclick="window.goToRegisterStep2()">CONTINUAR →</button>
+      </div>
+
+      <!-- STEP 2 — DADOS -->
+      <div id="register-step-2" style="display:none;">
+        <div class="step-nav">
+          <button class="btn-ghost" onclick="window.backToPlanStep()" style="padding:8px 12px;font-size:12px;">← Voltar</button>
+          <span class="step-tag" id="selected-plan-tag"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Nome completo</label>
+          <input type="text" id="reg-name" class="form-input" placeholder="Ex: João Silva" autocomplete="name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">E-mail</label>
+          <input type="email" id="reg-email" class="form-input" placeholder="exemplo@email.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Senha</label>
+          <input type="password" id="reg-password" class="form-input" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirmar Senha</label>
+          <input type="password" id="reg-confirm" class="form-input" placeholder="Repita a senha" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Dispositivo</label>
+          <div class="device-selector">
+            <div class="device-option selected" data-val="Desktop" onclick="window.selectDevice('reg', this)">💻 Desktop</div>
+            <div class="device-option"          data-val="Mobile"  onclick="window.selectDevice('reg', this)">📱 Mobile</div>
+          </div>
+        </div>
+        <div class="terms-check">
+          <input type="checkbox" id="terms-check">
+          <label for="terms-check">Li e concordo com os Termos de Uso e Política de Privacidade da plataforma.</label>
+        </div>
+        <div class="error-msg" id="reg-error"></div>
+        <button class="btn-primary" id="btn-register" onclick="window.doRegister()">CRIAR CONTA</button>
+      </div>
+
+    </div><!-- /form-register -->
+
+  </div><!-- /auth-card -->
+</div><!-- /screen-auth -->
+
+<!-- ═══════════ WELCOME SCREEN ═══════════ -->
+<div id="screen-welcome" class="screen">
+  <div class="welcome-card">
+    <div class="welcome-icon-wrap">⏳</div>
+    <h1 class="welcome-title">CONTA CRIADA</h1>
+    <p class="welcome-text">
+      Aguardando aprovação do administrador.<br>
+      Serás notificado automaticamente quando a tua conta for activada.
+    </p>
+    <div class="polling-dots">
+      <span></span><span></span><span></span>
+    </div>
+    <button class="btn-ghost" onclick="window.cancelWelcome()" style="width:100%;text-align:center;">Cancelar e Voltar</button>
+  </div>
+</div>
+
+<!-- ═══════════ SESSION ALERT ═══════════ -->
+<div class="session-alert" id="session-alert">
+  <div class="session-alert-icon">🔒</div>
+  <h2>Sessão Encerrada</h2>
+  <p>A tua sessão foi encerrada pelo administrador. Serás redirecionado para o login.</p>
+</div>
+
+<!-- ═══════════ TOAST CONTAINER ═══════════ -->
+<div class="toast-container" id="toast-container"></div>
+
+
+<!-- ═══════════════════════════════ JAVASCRIPT ═══════════════════════════════ -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {
+  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  signOut, onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import {
+  getFirestore, doc, setDoc, getDoc, addDoc, collection,
+  updateDoc, onSnapshot, serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+/* ─── FIREBASE CONFIG ─── substitua pelos seus dados ─── */
+const firebaseConfig = {
+    apiKey: "AIzaSyCYlgvsOR-FKCuAg6YEYYGsDEYlCte1LnE",
+    authDomain: "painel-testar-v1.firebaseapp.com",
+    projectId: "painel-testar-v1",
+    storageBucket: "painel-testar-v1.firebasestorage.app",
+    messagingSenderId: "866531095645",
+    appId: "1:866531095645:web:d81898560794ab16ba89b4",
+    measurementId: "G-5TH8LMBJ3H"
+};
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+
+/* ─── STATE ─────────────────────────────────────────── */
+let currentUser            = null;
+let currentSessionId       = null;
+let selectedPlan           = null;
+let selectedLoginDevice    = 'Desktop';
+let selectedRegDevice      = 'Desktop';
+let welcomePollingInterval = null;
+let sessionUnsubscribe     = null;
+
+/* ─── UTILS ─────────────────────────────────────────── */
+window.showScreen = (id) => {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(`screen-${id}`).classList.add('active');
+};
+
+window.toast = (msg, type = 'info') => {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  const icon = { success: '✅', error: '❌', info: 'ℹ️' }[type] || 'ℹ️';
+  t.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+};
+
+const showError = (id, msg) => {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.classList.add('show');
+};
+const clearError = (id) => {
+  const el = document.getElementById(id);
+  el.textContent = '';
+  el.classList.remove('show');
+};
+
+const setLoading = (btn, state, text) => {
+  btn.disabled = state;
+  btn.innerHTML = state
+    ? `<span class="spinner"></span>${text}`
+    : text;
+};
+
+async function getPublicIP() {
+  try {
+    const r = await fetch('https://api.ipify.org?format=json');
+    return (await r.json()).ip;
+  } catch { return 'unknown'; }
+}
+
+/* ─── TAB SWITCH ─────────────────────────────────────── */
+window.switchTab = (tab) => {
+  document.getElementById('form-login').style.display    = tab === 'login'    ? 'block' : 'none';
+  document.getElementById('form-register').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('tab-login').classList.toggle('active',    tab === 'login');
+  document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+  clearError('login-error');
+  clearError('reg-error');
+};
+
+/* ─── DEVICE SELECT ──────────────────────────────────── */
+window.selectDevice = (ctx, el) => {
+  el.closest('.device-selector')
+    .querySelectorAll('.device-option')
+    .forEach(opt => opt.classList.remove('selected'));
+  el.classList.add('selected');
+  if (ctx === 'login') selectedLoginDevice = el.dataset.val;
+  else selectedRegDevice = el.dataset.val;
+};
+
+/* ─── PLAN SELECT ────────────────────────────────────── */
+window.selectPlan = (el, recurrence, total, planDays, name) => {
+  document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedPlan = { recurrence, total, planDays, name };
+  document.getElementById('btn-next-plan').disabled = false;
+};
+
+window.goToRegisterStep2 = () => {
+  if (!selectedPlan) return;
+  document.getElementById('register-step-1').style.display = 'none';
+  document.getElementById('register-step-2').style.display = 'block';
+  document.getElementById('selected-plan-tag').textContent =
+    `${selectedPlan.name} — ${selectedPlan.total} MT`;
+};
+
+window.backToPlanStep = () => {
+  document.getElementById('register-step-2').style.display = 'none';
+  document.getElementById('register-step-1').style.display = 'block';
+};
+
+/* ─── REGISTER ───────────────────────────────────────── */
+window.doRegister = async () => {
+  clearError('reg-error');
+  const name     = document.getElementById('reg-name').value.trim();
+  const email    = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-password').value;
+  const confirm  = document.getElementById('reg-confirm').value;
+  const terms    = document.getElementById('terms-check').checked;
+
+  if (!name)                    return showError('reg-error', 'Informe o teu nome completo.');
+  if (!email)                   return showError('reg-error', 'Informe o teu e-mail.');
+  if (password.length < 6)      return showError('reg-error', 'A senha deve ter pelo menos 6 caracteres.');
+  if (password !== confirm)     return showError('reg-error', 'As senhas não coincidem.');
+  if (!terms)                   return showError('reg-error', 'Deves aceitar os termos para continuar.');
+  if (!selectedPlan)            return showError('reg-error', 'Selecciona um plano.');
+
+  const btn = document.getElementById('btn-register');
+  setLoading(btn, true, 'A criar conta...');
+
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email, password);
+    const uid  = cred.user.uid;
+
+    await setDoc(doc(db, 'users', uid), {
+      email, displayName: name, role: 'user',
+      status: 'inactive', createdAt: serverTimestamp(),
+      expiresAt: null, planRecurrence: null
+    });
+
+    await addDoc(collection(db, 'orders'), {
+      userId: uid, userName: name,
+      total: selectedPlan.total, status: 'pending_approval',
+      recurrence: selectedPlan.recurrence, device: selectedRegDevice,
+      createdAt: serverTimestamp(), planDays: selectedPlan.planDays, items: null
+    });
+
+    await addDoc(collection(db, 'activity_logs'), {
+      action: 'user_registered', targetId: uid,
+      details: { email, name, device: selectedRegDevice, plan: selectedPlan.name },
+      timestamp: serverTimestamp(), userId: uid, userEmail: email
+    });
+
+    window.toast('Conta criada! Aguarda aprovação do administrador.', 'success');
+
+  } catch (err) {
+    let msg = 'Erro ao criar conta. Tenta novamente.';
+    if (err.code === 'auth/email-already-in-use') msg = 'Este e-mail já está registado.';
+    if (err.code === 'auth/invalid-email')        msg = 'E-mail inválido.';
+    showError('reg-error', msg);
+    setLoading(btn, false, 'CRIAR CONTA');
+  }
+};
+
+/* ─── LOGIN ──────────────────────────────────────────── */
+window.doLogin = async () => {
+  clearError('login-error');
+  const email    = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+
+  if (!email || !password)
+    return showError('login-error', 'Preenche o e-mail e a senha.');
+
+  const btn = document.getElementById('btn-login');
+  setLoading(btn, true, 'A entrar...');
+
+  try {
+    const cred     = await signInWithEmailAndPassword(auth, email, password);
+    const userSnap = await getDoc(doc(db, 'users', cred.user.uid));
+
+    if (!userSnap.exists() || userSnap.data().status !== 'active') {
+      await signOut(auth);
+      throw { message: 'Conta inactiva ou suspensa. Aguarda aprovação do administrador.' };
+    }
+  } catch (err) {
+    let msg = err.message || 'Erro ao entrar.';
+    if (err.code === 'auth/invalid-credential' ||
+        err.code === 'auth/wrong-password'     ||
+        err.code === 'auth/user-not-found')
+      msg = 'E-mail ou senha incorrectos.';
+    if (err.code === 'auth/too-many-requests')
+      msg = 'Demasiadas tentativas. Aguarda alguns minutos.';
+    showError('login-error', msg);
+    setLoading(btn, false, 'ENTRAR');
+  }
+};
+
+/* ─── LOGOUT ─────────────────────────────────────────── */
+window.doLogout = async () => {
+  if (currentUser && currentSessionId) {
+    try {
+      await updateDoc(doc(db, 'sessions', currentSessionId), { isActive: false });
+      await addDoc(collection(db, 'activity_logs'), {
+        action: 'user_logout', targetId: currentUser.uid,
+        details: { email: currentUser.email },
+        timestamp: serverTimestamp(),
+        userId: currentUser.uid, userEmail: currentUser.email
+      });
+    } catch(e) { console.warn('Logout log error:', e); }
+  }
+  if (sessionUnsubscribe) sessionUnsubscribe();
+  if (welcomePollingInterval) clearInterval(welcomePollingInterval);
+  await signOut(auth);
+  currentUser = null; currentSessionId = null;
+  window.showScreen('auth');
+  window.switchTab('login');
+  document.getElementById('btn-login').innerHTML = 'ENTRAR';
+  document.getElementById('btn-login').disabled = false;
+};
+
+window.cancelWelcome = () => window.doLogout();
+
+/* ─── WELCOME POLLING ────────────────────────────────── */
+function startWelcomePolling() {
+  if (welcomePollingInterval) clearInterval(welcomePollingInterval);
+  welcomePollingInterval = setInterval(async () => {
+    if (!currentUser) return;
+    try {
+      const snap = await getDoc(doc(db, 'users', currentUser.uid));
+      if (snap.exists() && snap.data().status === 'active') {
+        clearInterval(welcomePollingInterval);
+        welcomePollingInterval = null;
+        window.toast('Conta aprovada! A redirecionar…', 'success');
+        setTimeout(() => { window.location.href = 'page.html'; }, 1200);
+      }
+    } catch(e) { console.warn('Polling error:', e); }
+  }, 4000);
+}
+
+/* ─── SESSION LISTENER ───────────────────────────────── */
+function setupSessionListener() {
+  if (!currentSessionId) return;
+  if (sessionUnsubscribe) sessionUnsubscribe();
+  sessionUnsubscribe = onSnapshot(
+    doc(db, 'sessions', currentSessionId),
+    (snap) => {
+      if (snap.exists() && snap.data().isActive === false)
+        showSessionTerminated();
+    }
+  );
+}
+
+function showSessionTerminated() {
+  document.getElementById('session-alert').classList.add('show');
+  setTimeout(async () => {
+    if (sessionUnsubscribe) sessionUnsubscribe();
+    if (welcomePollingInterval) clearInterval(welcomePollingInterval);
+    await signOut(auth);
+    currentUser = null; currentSessionId = null;
+    document.getElementById('session-alert').classList.remove('show');
+    window.showScreen('auth');
+    window.switchTab('login');
+  }, 3000);
+}
+
+/* ─── AUTH STATE OBSERVER ────────────────────────────── */
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    if (sessionUnsubscribe) sessionUnsubscribe();
+    if (welcomePollingInterval) clearInterval(welcomePollingInterval);
+    currentUser = null; currentSessionId = null;
+    window.showScreen('auth');
+    window.switchTab('login');
+    return;
+  }
+
+  currentUser = user;
+
+  let userSnap;
+  try { userSnap = await getDoc(doc(db, 'users', user.uid)); }
+  catch(e) { await signOut(auth); return; }
+
+  if (!userSnap.exists()) { await signOut(auth); return; }
+
+  const status = userSnap.data().status;
+
+  if (status === 'active') {
+    if (welcomePollingInterval) clearInterval(welcomePollingInterval);
+
+    if (!currentSessionId) {
+      const ip = await getPublicIP();
+      try {
+        const ref = await addDoc(collection(db, 'sessions'), {
+          userId: user.uid, userEmail: user.email,
+          device: selectedLoginDevice, ip,
+          lastActive: serverTimestamp(), isActive: true,
+        });
+        currentSessionId = ref.id;
+        setupSessionListener();
+      } catch(e) { console.warn('Session create error:', e); }
+    }
+
+    window.location.href = 'page.html';
+
+  } else if (status === 'inactive') {
+    window.showScreen('welcome');
+    startWelcomePolling();
+
+  } else {
+    await signOut(auth);
+    window.showScreen('auth');
+  }
+});
+
+// Inicializa o tab correcto
+window.switchTab('login');
+</script>
+</body>
+</html>

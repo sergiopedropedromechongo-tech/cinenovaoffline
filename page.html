@@ -1,0 +1,1148 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ultra Cine – Catálogo</title>
+  <meta name="theme-color" content="#0a0a0a" />
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet" />
+
+  <!-- Firebase -->
+  <script type="importmap">
+  {
+    "imports": {
+      "firebase/app":       "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js",
+      "firebase/auth":      "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js",
+      "firebase/firestore": "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"
+    }
+  }
+  </script>
+
+  <style>
+    /* ─── RESET & BASE ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #111111;
+      --surface:    #1c1c1c;
+      --surface2:   #252525;
+      --sidebar-bg: #0a0a0a;
+      --accent:     #e8700a;
+      --accent-dim: #b35608;
+      --text:       #f0f0f0;
+      --muted:      #888;
+      --border:     #2a2a2a;
+      --radius:     10px;
+      --topbar-h:   56px;
+      --sidebar-w:  270px;
+      --font-display: 'Bebas Neue', sans-serif;
+      --font-body:    'Inter', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 0; height: 0; }
+    ::selection { background: var(--accent); color: #fff; }
+
+    /* ─── TOPBAR ───────────────────────────────────────────────── */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--topbar-h);
+      background: rgba(10,10,10,0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 16px;
+      z-index: 900;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-logo {
+      font-family: var(--font-display);
+      font-size: 22px;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+      white-space: nowrap;
+      user-select: none;
+    }
+    .topbar-logo span { color: var(--text); }
+
+    .btn-icon {
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .2s, color .2s;
+      flex-shrink: 0;
+    }
+    .btn-icon:hover { background: var(--surface2); color: var(--accent); }
+
+    .search-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 0 14px;
+      gap: 8px;
+      max-width: 460px;
+      border: 1px solid transparent;
+      transition: border-color .2s;
+    }
+    .search-wrap:focus-within { border-color: var(--accent); }
+    .search-wrap i { color: var(--muted); font-size: 13px; }
+
+    #searchInput {
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      width: 100%;
+      padding: 8px 0;
+    }
+    #searchInput::placeholder { color: var(--muted); }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+    }
+
+    #userProfileIcon {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dim));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color .2s;
+      color: #fff;
+      user-select: none;
+    }
+    #userProfileIcon:hover { border-color: var(--accent); }
+
+    /* ─── SIDEBAR ──────────────────────────────────────────────── */
+    .sidebar-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.6);
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s;
+    }
+    .sidebar-overlay.open { opacity: 1; pointer-events: all; }
+
+    #sidebar {
+      position: fixed;
+      top: 0; left: 0;
+      width: var(--sidebar-w);
+      height: 100%;
+      background: var(--sidebar-bg);
+      z-index: 1100;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-100%);
+      transition: transform .3s cubic-bezier(.4,0,.2,1);
+      overflow-y: auto;
+      border-right: 1px solid var(--border);
+    }
+    #sidebar.open { transform: translateX(0); }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 16px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-logo {
+      font-family: var(--font-display);
+      font-size: 20px;
+      letter-spacing: 1.5px;
+      color: var(--accent);
+    }
+    .sidebar-logo span { color: var(--text); }
+
+    .sidebar-user-card {
+      margin: 14px 14px 8px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px;
+      border: 1px solid var(--border);
+    }
+    .sidebar-user-name {
+      font-weight: 600; font-size: 14px; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sidebar-user-email {
+      font-size: 11px; color: var(--muted); margin-top: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .sidebar-user-plan {
+      display: inline-flex; align-items: center; gap: 5px; margin-top: 8px;
+      background: rgba(232,112,10,.12); color: var(--accent);
+      border-radius: 20px; padding: 3px 10px; font-size: 11px; font-weight: 600;
+    }
+    .sidebar-user-exp { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+    .sidebar-nav { padding: 8px 10px; }
+    .nav-section-label {
+      font-size: 10px; font-weight: 600; letter-spacing: 1.2px;
+      text-transform: uppercase; color: var(--muted); padding: 10px 8px 4px;
+    }
+
+    .nav-btn {
+      display: flex; align-items: center; gap: 12px; width: 100%;
+      background: none; border: none; color: var(--text);
+      font-family: var(--font-body); font-size: 14px;
+      padding: 10px 12px; border-radius: 8px; cursor: pointer;
+      text-align: left; transition: background .2s, color .2s;
+    }
+    .nav-btn i { width: 18px; text-align: center; color: var(--muted); transition: color .2s; }
+    .nav-btn:hover, .nav-btn.active { background: var(--surface2); color: var(--accent); }
+    .nav-btn:hover i, .nav-btn.active i { color: var(--accent); }
+
+    .sidebar-divider { border: none; border-top: 1px solid var(--border); margin: 8px 14px; }
+
+    #sidebarGenreList { padding: 4px 10px 10px; }
+    .genre-btn {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      background: none; border: none; color: var(--muted);
+      font-family: var(--font-body); font-size: 13px;
+      padding: 8px 12px; border-radius: 8px; cursor: pointer;
+      text-align: left; transition: background .18s, color .18s;
+    }
+    .genre-btn i { font-size: 10px; }
+    .genre-btn:hover { background: var(--surface2); color: var(--text); }
+    .genre-btn.active { color: var(--accent); background: rgba(232,112,10,.1); }
+
+    .sidebar-footer {
+      margin-top: auto; padding: 12px 14px 20px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    #installBtn {
+      display: none; align-items: center; justify-content: center; gap: 8px;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font-body); font-size: 13px;
+      padding: 10px; border-radius: 8px; cursor: pointer; transition: background .2s;
+    }
+    #installBtn.visible { display: flex; }
+    #installBtn:hover { background: var(--surface); }
+
+    .btn-logout {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: rgba(232,112,10,.1); border: 1px solid rgba(232,112,10,.25);
+      color: var(--accent); font-family: var(--font-body);
+      font-size: 13px; font-weight: 500; padding: 10px;
+      border-radius: 8px; cursor: pointer; transition: background .2s;
+    }
+    .btn-logout:hover { background: rgba(232,112,10,.2); }
+
+    /* ─── MAIN LAYOUT ──────────────────────────────────────────── */
+    .main-wrap { padding-top: var(--topbar-h); min-height: 100vh; }
+
+    .categories-bar {
+      position: sticky; top: var(--topbar-h); z-index: 800;
+      background: rgba(17,17,17,.92); backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px); padding: 10px 16px;
+      display: flex; gap: 8px; overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cat-chip {
+      flex-shrink: 0; background: transparent; border: 1px solid var(--border);
+      color: #cbd5e1; font-family: var(--font-body); font-size: 12px;
+      font-weight: 500; padding: 5px 14px; border-radius: 20px; cursor: pointer;
+      transition: background .18s, color .18s, border-color .18s; white-space: nowrap;
+    }
+    .cat-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .cat-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .content-area { padding: 18px 14px 40px; }
+    .section-title {
+      font-family: var(--font-display); font-size: 22px;
+      letter-spacing: 1px; color: var(--text); margin-bottom: 14px;
+    }
+    .section-title span { color: var(--accent); }
+
+    #moviesContainer {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (min-width: 480px)  { #moviesContainer { grid-template-columns: repeat(4, 1fr); } }
+    @media (min-width: 700px)  { #moviesContainer { grid-template-columns: repeat(5, 1fr); } }
+    @media (min-width: 1000px) { #moviesContainer { grid-template-columns: repeat(6, 1fr); } }
+    @media (min-width: 1280px) { #moviesContainer { grid-template-columns: repeat(7, 1fr); } }
+
+    .movie-card {
+      position: relative; border-radius: var(--radius); overflow: hidden;
+      background: var(--surface); cursor: pointer;
+      animation: fadeUp .35s ease both; transition: transform .2s, box-shadow .2s;
+    }
+    .movie-card:hover { transform: translateY(-4px) scale(1.025); box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+
+    .card-img-wrap {
+      position: relative; aspect-ratio: 2/3; overflow: hidden; background: var(--surface2);
+    }
+    .card-img-wrap img {
+      width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s;
+    }
+    .movie-card:hover .card-img-wrap img { transform: scale(1.07); }
+
+    .card-badge {
+      position: absolute; top: 6px; left: 6px; font-size: 9px; font-weight: 700;
+      letter-spacing: .8px; text-transform: uppercase; padding: 3px 7px;
+      border-radius: 4px; backdrop-filter: blur(6px);
+    }
+    .badge-filme { background: rgba(232,112,10,.8); color: #fff; }
+    .badge-serie { background: rgba(30,144,255,.75); color: #fff; }
+
+    .card-fav {
+      position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,.5);
+      border: none; color: var(--muted); font-size: 14px;
+      width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; backdrop-filter: blur(4px);
+      transition: color .2s, background .2s; z-index: 2;
+    }
+    .card-fav:hover { background: rgba(232,112,10,.7); color: #fff; }
+    .card-fav.active { color: var(--accent); }
+
+    .card-overlay {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(to top, rgba(0,0,0,.95) 0%, rgba(0,0,0,.5) 60%, transparent 100%);
+      padding: 24px 8px 8px; opacity: 0; transition: opacity .25s;
+    }
+    .movie-card:hover .card-overlay { opacity: 1; }
+    .card-overlay-title { font-size: 11px; font-weight: 600; color: #fff; line-height: 1.3; }
+    .card-overlay-meta { font-size: 10px; color: #aaa; margin-top: 3px; }
+
+    .skeleton-card { border-radius: var(--radius); background: var(--surface); aspect-ratio: 2/3; animation: pulse 1.4s infinite; }
+
+    .empty-state {
+      grid-column: 1/-1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 60px 20px; text-align: center; gap: 12px; color: var(--muted);
+    }
+    .empty-state i { font-size: 48px; opacity: .3; }
+    .empty-state p { font-size: 14px; }
+
+    /* ─── VIDEO MODAL ──────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.88);
+      z-index: 2000; display: flex; align-items: flex-start;
+      justify-content: center; opacity: 0; pointer-events: none;
+      transition: opacity .25s; overflow-y: auto; padding: 20px 16px 40px;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal-box {
+      background: var(--surface); border-radius: 14px; width: 100%;
+      max-width: 860px; overflow: hidden;
+      transform: translateY(30px); transition: transform .3s cubic-bezier(.4,0,.2,1);
+      margin: auto; border: 1px solid var(--border);
+    }
+    .modal-overlay.open .modal-box { transform: translateY(0); }
+
+    .modal-close {
+      position: absolute; top: 14px; right: 14px;
+      background: rgba(0,0,0,.6); border: none; color: #fff;
+      font-size: 16px; width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; backdrop-filter: blur(4px); transition: background .2s; z-index: 10;
+    }
+    .modal-close:hover { background: var(--accent); }
+
+    .modal-player-wrap { position: relative; width: 100%; background: #000; }
+
+    /* ── Native video ── */
+    .modal-player-wrap video {
+      width: 100%;
+      aspect-ratio: 16/9;
+      display: block;
+      background: #000;
+      /* Custom accent color for controls where supported */
+      accent-color: #e8700a;
+    }
+
+    .modal-info { padding: 18px 20px 20px; }
+    .modal-title {
+      font-family: var(--font-display); font-size: 26px;
+      letter-spacing: .8px; color: var(--text); line-height: 1.1;
+    }
+    .modal-meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .meta-pill {
+      font-size: 11px; background: var(--surface2);
+      padding: 4px 10px; border-radius: 20px; color: var(--muted);
+    }
+    .meta-pill.accent { background: rgba(232,112,10,.15); color: var(--accent); }
+    .modal-desc { font-size: 13px; line-height: 1.7; color: #bbb; margin-top: 12px; }
+    .modal-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .modal-cat-tag {
+      font-size: 11px; background: transparent; border: 1px solid var(--border);
+      color: var(--muted); padding: 3px 10px; border-radius: 20px;
+    }
+    .modal-cast { margin-top: 12px; font-size: 12px; color: var(--muted); }
+    .modal-cast strong { color: var(--text); }
+
+    .series-panel { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 16px; }
+    .series-panel-title {
+      font-size: 13px; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .8px; margin-bottom: 10px;
+    }
+    .season-select {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font-body); font-size: 13px;
+      padding: 7px 12px; border-radius: 8px; outline: none;
+      cursor: pointer; margin-bottom: 12px;
+    }
+    .episodes-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ep-btn {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font-body); font-size: 11px;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer;
+      transition: background .18s, border-color .18s, color .18s;
+      white-space: nowrap; max-width: 180px;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .ep-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .ep-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ─── PROFILE MODAL ────────────────────────────────────────── */
+    #profileModal {
+      position: fixed; inset: 0; background: rgba(0,0,0,.75);
+      z-index: 3000; display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity .25s; padding: 20px;
+    }
+    #profileModal.open { opacity: 1; pointer-events: all; }
+
+    .profile-box {
+      background: var(--surface); border-radius: 16px; width: 100%;
+      max-width: 400px; padding: 28px 24px; border: 1px solid var(--border);
+      transform: scale(.95); transition: transform .25s;
+    }
+    #profileModal.open .profile-box { transform: scale(1); }
+
+    .profile-header {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    .profile-avatar {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dim));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
+    .profile-name { font-size: 16px; font-weight: 600; color: var(--text); }
+    .profile-email { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .profile-rows { display: flex; flex-direction: column; gap: 10px; }
+    .profile-row {
+      display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+    }
+    .profile-row .label { color: var(--muted); }
+    .profile-row .value { font-weight: 500; color: var(--text); }
+    .profile-row .value.accent { color: var(--accent); }
+    .profile-close-btn {
+      width: 100%; margin-top: 20px; background: var(--surface2);
+      border: 1px solid var(--border); color: var(--text);
+      font-family: var(--font-body); font-size: 14px;
+      padding: 11px; border-radius: 8px; cursor: pointer; transition: background .2s;
+    }
+    .profile-close-btn:hover { background: var(--accent); color: #fff; }
+
+    /* ─── OFFLINE SNACKBAR ─────────────────────────────────────── */
+    #offlineSnackbar {
+      position: fixed; bottom: 20px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1e1e1e; border: 1px solid #444; color: var(--text);
+      font-size: 13px; padding: 10px 18px; border-radius: 24px;
+      display: flex; align-items: center; gap: 8px;
+      z-index: 9999; transition: transform .3s cubic-bezier(.4,0,.2,1);
+      box-shadow: 0 8px 24px rgba(0,0,0,.4);
+    }
+    #offlineSnackbar.show { transform: translateX(-50%) translateY(0); }
+    #offlineSnackbar i { color: #f59e0b; }
+
+    /* ─── ANIMATIONS ───────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse { 0%, 100% { opacity: .4; } 50% { opacity: .7; } }
+
+    @media (max-width: 480px) {
+      .topbar-logo { font-size: 18px; }
+      .modal-title { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── TOPBAR ─────────────────────────────────────────────── -->
+<header class="topbar">
+  <button class="btn-icon" id="sidebarToggle" aria-label="Menu">
+    <i class="fas fa-bars"></i>
+  </button>
+  <span class="topbar-logo">ULTRA<span>CINE</span></span>
+
+  <div class="search-wrap">
+    <i class="fas fa-search"></i>
+    <input id="searchInput" type="search" placeholder="Buscar filmes, séries…" autocomplete="off" />
+  </div>
+
+  <div class="topbar-right">
+    <div id="userProfileIcon" title="Minha conta">?</div>
+  </div>
+</header>
+
+<!-- ── SIDEBAR OVERLAY ────────────────────────────────────── -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- ── SIDEBAR ───────────────────────────────────────────── -->
+<aside id="sidebar">
+  <div class="sidebar-header">
+    <span class="sidebar-logo">ULTRA<span>CINE</span></span>
+    <button class="btn-icon" id="sidebarClose"><i class="fas fa-times"></i></button>
+  </div>
+
+  <div class="sidebar-user-card">
+    <div class="sidebar-user-name" id="sbUserName">Carregando…</div>
+    <div class="sidebar-user-email" id="sbUserEmail">—</div>
+    <div class="sidebar-user-plan" id="sbUserPlan"><i class="fas fa-crown"></i> —</div>
+    <div class="sidebar-user-exp" id="sbUserExp"></div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Navegar</div>
+    <button class="nav-btn active" id="navInicio"><i class="fas fa-home"></i>Início</button>
+    <button class="nav-btn" id="navHistorico"><i class="fas fa-history"></i>Histórico</button>
+    <button class="nav-btn" id="navFavoritos"><i class="fas fa-heart"></i>Favoritos</button>
+  </nav>
+
+  <hr class="sidebar-divider" />
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Géneros</div>
+    <div id="sidebarGenreList"></div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button id="installBtn"><i class="fas fa-download"></i>Instalar App</button>
+    <button class="btn-logout" id="logoutBtn"><i class="fas fa-sign-out-alt"></i>Sair da conta</button>
+  </div>
+</aside>
+
+<!-- ── MAIN ───────────────────────────────────────────────── -->
+<main class="main-wrap">
+  <div class="categories-bar" id="topCategories"></div>
+  <section class="content-area">
+    <h2 class="section-title" id="sectionTitle">Em Destaque <span id="countBadge"></span></h2>
+    <div id="moviesContainer"></div>
+  </section>
+</main>
+
+<!-- ── VIDEO MODAL ────────────────────────────────────────── -->
+<div class="modal-overlay" id="videoModal">
+  <div class="modal-box" id="videoModalBox">
+    <button class="modal-close" id="modalClose"><i class="fas fa-times"></i></button>
+
+    <div class="modal-player-wrap">
+      <!-- ✅ Player HTML5 Nativo — sem bibliotecas externas -->
+      <video id="mainPlayer"
+             controls
+             playsinline
+             preload="metadata"
+             style="width:100%;aspect-ratio:16/9;display:block;background:#000;">
+      </video>
+    </div>
+
+    <div class="modal-info" id="modalInfo">
+      <h2 class="modal-title" id="modalTitle"></h2>
+      <div class="modal-meta-row" id="modalMeta"></div>
+      <p class="modal-desc" id="modalDesc"></p>
+      <div class="modal-cats" id="modalCats"></div>
+      <p class="modal-cast" id="modalCast"></p>
+      <div class="series-panel" id="seriesPanel" style="display:none">
+        <div class="series-panel-title">Episódios</div>
+        <select class="season-select" id="seasonSelect"></select>
+        <div class="episodes-grid" id="episodesGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── PROFILE MODAL ──────────────────────────────────────── -->
+<div id="profileModal">
+  <div class="profile-box">
+    <div class="profile-header">
+      <div class="profile-avatar" id="profAvatar">?</div>
+      <div>
+        <div class="profile-name" id="profName">—</div>
+        <div class="profile-email" id="profEmail">—</div>
+      </div>
+    </div>
+    <div class="profile-rows">
+      <div class="profile-row"><span class="label">Plano</span><span class="value accent" id="profPlan">—</span></div>
+      <div class="profile-row"><span class="label">Valor pago</span><span class="value" id="profValor">—</span></div>
+      <div class="profile-row"><span class="label">Dias restantes</span><span class="value" id="profDias">—</span></div>
+      <div class="profile-row"><span class="label">Expiração</span><span class="value" id="profExp">—</span></div>
+      <div class="profile-row"><span class="label">Membro desde</span><span class="value" id="profSince">—</span></div>
+    </div>
+    <button class="profile-close-btn" id="profileModalClose">Fechar</button>
+  </div>
+</div>
+
+<!-- ── OFFLINE SNACKBAR ───────────────────────────────────── -->
+<div id="offlineSnackbar"><i class="fas fa-wifi"></i>Modo offline — sem conexão</div>
+
+<!-- ═══════════════════════════════ JAVASCRIPT ═══════════════════════════════ -->
+<script type="module">
+import { initializeApp }          from 'firebase/app';
+import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
+import { getFirestore, doc, getDoc } from 'firebase/firestore';
+
+/* ─── FIREBASE CONFIG ── */
+const firebaseConfig = {
+  apiKey:            "AIzaSyCYlgvsOR-FKCuAg6YEYYGsDEYlCte1LnE",
+  authDomain:        "painel-testar-v1.firebaseapp.com",
+  projectId:         "painel-testar-v1",
+  storageBucket:     "painel-testar-v1.firebasestorage.app",
+  messagingSenderId: "866531095645",
+  appId:             "1:866531095645:web:d81898560794ab16ba89b4",
+  measurementId:     "G-5TH8LMBJ3H"
+};
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+
+/* ─── STATE ─────────────────────────────────────────── */
+let allItems       = [];
+let activeCats     = new Set();
+let currentFilter  = '__all__';
+let searchQuery    = '';
+let currentItem    = null;
+let currentEpisode = null;
+let seriesGroups   = {};
+let deferredPrompt = null;
+
+const FAV_KEY  = 'ultraCineFavoritos';
+const HIST_KEY = 'ultraCineHistorico';
+const getFavs  = () => JSON.parse(localStorage.getItem(FAV_KEY)  || '[]');
+const getHist  = () => JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+const saveFavs = (a) => localStorage.setItem(FAV_KEY,  JSON.stringify(a));
+const saveHist = (a) => localStorage.setItem(HIST_KEY, JSON.stringify(a));
+
+/* ─── UTILS ─────────────────────────────────────────── */
+const escapeHtml = (s = '') =>
+  s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+   .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
+const fmt = (ts) => {
+  if (!ts) return '—';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleDateString('pt-BR');
+};
+
+const initial = (str = '') => str.charAt(0).toUpperCase();
+
+const getBaseName = (title = '') => {
+  const idx = title.indexOf(' - Season');
+  return idx !== -1 ? title.substring(0, idx).trim() : null;
+};
+
+/* ─── AUTH GUARD ────────────────────────────────────── */
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.href = 'index.html'; return; }
+  loadUserInfo(user);
+  await loadCatalog();
+  initPWA();
+});
+
+/* ─── LOAD USER INFO ────────────────────────────────── */
+async function loadUserInfo(user) {
+  document.getElementById('userProfileIcon').textContent = initial(user.displayName || user.email);
+  document.getElementById('sbUserName').textContent  = user.displayName || 'Utilizador';
+  document.getElementById('sbUserEmail').textContent = user.email || '—';
+  try {
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    if (snap.exists()) {
+      const d = snap.data();
+      document.getElementById('sbUserPlan').innerHTML =
+        `<i class="fas fa-crown"></i>${escapeHtml(d.plano || 'Básico')}`;
+      if (d.dataExpiracao)
+        document.getElementById('sbUserExp').textContent = 'Expira em: ' + fmt(d.dataExpiracao);
+    }
+  } catch(e) { console.warn('Firestore:', e); }
+}
+
+/* ─── LOAD CATALOG ──────────────────────────────────── */
+async function loadCatalog() {
+  renderSkeletons(12);
+  try {
+    const res = await fetch('filmes.json');
+    allItems  = await res.json();
+  } catch(e) {
+    console.error('Erro ao carregar catálogo:', e);
+    allItems = [];
+  }
+  buildCategories();
+  buildSeriesGroups();
+  refreshView();
+}
+
+/* ─── BUILD CATEGORIES ──────────────────────────────── */
+function buildCategories() {
+  const cats = new Set();
+  allItems.forEach(it =>
+    (it.categories || '').split(',').map(c => c.trim()).filter(Boolean).forEach(c => cats.add(c))
+  );
+  const sorted = [...cats].sort();
+
+  const bar = document.getElementById('topCategories');
+  bar.innerHTML = `<button class="cat-chip active" data-cat="__all__">🎞️ Todos</button>` +
+    sorted.map(c => `<button class="cat-chip" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join('');
+  bar.querySelectorAll('.cat-chip').forEach(btn =>
+    btn.addEventListener('click', () => filterByCat(btn.dataset.cat, true))
+  );
+
+  const list = document.getElementById('sidebarGenreList');
+  list.innerHTML = sorted.map(c =>
+    `<button class="genre-btn" data-cat="${escapeHtml(c)}">
+       <i class="fas fa-circle"></i>${escapeHtml(c)}
+     </button>`
+  ).join('');
+  list.querySelectorAll('.genre-btn').forEach(btn =>
+    btn.addEventListener('click', () => { filterByCat(btn.dataset.cat, false); closeSidebar(); })
+  );
+}
+
+/* ─── BUILD SERIES GROUPS ───────────────────────────── */
+function buildSeriesGroups() {
+  seriesGroups = {};
+  allItems.filter(it => it.tipo === 'serie').forEach(ep => {
+    const base = getBaseName(ep.title);
+    if (!base) return;
+    if (!seriesGroups[base]) seriesGroups[base] = [];
+    seriesGroups[base].push(ep);
+  });
+  const parseEp = (title = '') => {
+    const sm = title.match(/Season\s*(\d+)/i);
+    const em = title.match(/Epis[oó]dio\s*(\d+)/i);
+    return { s: sm ? +sm[1] : 0, e: em ? +em[1] : 0 };
+  };
+  Object.keys(seriesGroups).forEach(k => {
+    seriesGroups[k].sort((a, b) => {
+      const pa = parseEp(a.title), pb = parseEp(b.title);
+      return pa.s !== pb.s ? pa.s - pb.s : pa.e - pb.e;
+    });
+  });
+}
+
+/* ─── FILTER & VIEW ─────────────────────────────────── */
+function getFiltered() {
+  let list = allItems;
+  if (currentFilter === '__favoritos__') {
+    const favs = getFavs();
+    list = list.filter(it => favs.includes(it.id));
+  } else if (currentFilter === '__historico__') {
+    const hist = getHist();
+    list = [...hist].map(id => allItems.find(it => it.id === id)).filter(Boolean);
+  }
+  if (activeCats.size > 0)
+    list = list.filter(it =>
+      [...activeCats].some(cat =>
+        (it.categories || '').split(',').map(c => c.trim()).includes(cat)
+      )
+    );
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    list = list.filter(it =>
+      (it.title || '').toLowerCase().includes(q) ||
+      (it.description || '').toLowerCase().includes(q) ||
+      (it.cast || []).some(a => a.toLowerCase().includes(q))
+    );
+  }
+  return list;
+}
+
+function refreshView() {
+  const list = getFiltered();
+  renderGrid(list);
+  syncChips();
+  syncNavBtns();
+  const titles = { '__all__': 'Em Destaque', '__favoritos__': 'Meus Favoritos', '__historico__': 'Histórico' };
+  document.getElementById('sectionTitle').innerHTML =
+    `${escapeHtml(titles[currentFilter] || 'Resultados')} <span id="countBadge">(${list.length})</span>`;
+}
+
+function filterByCat(cat, multi) {
+  if (cat === '__all__') activeCats.clear();
+  else if (multi) activeCats.has(cat) ? activeCats.delete(cat) : activeCats.add(cat);
+  else { activeCats.clear(); activeCats.add(cat); }
+  currentFilter = '__all__';
+  refreshView();
+}
+
+function syncChips() {
+  document.querySelectorAll('.cat-chip').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.cat === '__all__' ? activeCats.size === 0 : activeCats.has(btn.dataset.cat))
+  );
+  document.querySelectorAll('.genre-btn').forEach(btn =>
+    btn.classList.toggle('active', activeCats.has(btn.dataset.cat))
+  );
+}
+
+function syncNavBtns() {
+  ['navInicio','navHistorico','navFavoritos'].forEach(id =>
+    document.getElementById(id)?.classList.remove('active')
+  );
+  if (currentFilter === '__all__')       document.getElementById('navInicio')?.classList.add('active');
+  if (currentFilter === '__historico__') document.getElementById('navHistorico')?.classList.add('active');
+  if (currentFilter === '__favoritos__') document.getElementById('navFavoritos')?.classList.add('active');
+}
+
+/* ─── RENDER GRID ───────────────────────────────────── */
+function renderSkeletons(n) {
+  document.getElementById('moviesContainer').innerHTML =
+    Array(n).fill('<div class="skeleton-card"></div>').join('');
+}
+
+function renderGrid(list) {
+  const favs = getFavs();
+  const container = document.getElementById('moviesContainer');
+  if (!list.length) {
+    container.innerHTML = `<div class="empty-state"><i class="fas fa-film"></i><p>Nenhum conteúdo encontrado.</p></div>`;
+    return;
+  }
+  container.innerHTML = list.map((it, idx) => {
+    const isFav   = favs.includes(it.id);
+    const isMovie = it.tipo !== 'serie';
+    return `
+    <div class="movie-card" data-id="${escapeHtml(it.id)}"
+         style="animation-delay:${Math.min(idx * 0.04, 0.6)}s">
+      <div class="card-img-wrap">
+        <img src="${escapeHtml(it.image || '')}" alt="${escapeHtml(it.title || '')}"
+             loading="lazy"
+             onerror="this.src='https://placehold.co/200x300/1c1c1c/555?text=Sem+Imagem'" />
+        <span class="card-badge ${isMovie ? 'badge-filme' : 'badge-serie'}">
+          ${isMovie ? 'Filme' : 'Série'}
+        </span>
+        <button class="card-fav${isFav ? ' active' : ''}" data-favid="${escapeHtml(it.id)}" aria-label="Favoritar">
+          <i class="${isFav ? 'fas' : 'far'} fa-heart"></i>
+        </button>
+        <div class="card-overlay">
+          <div class="card-overlay-title">${escapeHtml(it.title || '')}</div>
+          <div class="card-overlay-meta">${escapeHtml(it.release_year || '')} · ${escapeHtml(it.lang || '')}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  container.onclick = (e) => {
+    const favBtn = e.target.closest('.card-fav');
+    if (favBtn) { toggleFav(favBtn.dataset.favid, e); return; }
+    const card = e.target.closest('.movie-card');
+    if (card) {
+      const item = allItems.find(it => it.id === card.dataset.id);
+      if (item) openPlayer(item);
+    }
+  };
+}
+
+/* ─── FAVORITES ─────────────────────────────────────── */
+function toggleFav(id, e) {
+  e?.stopPropagation();
+  let favs = getFavs();
+  const idx = favs.indexOf(id);
+  idx === -1 ? favs.unshift(id) : favs.splice(idx, 1);
+  saveFavs(favs);
+  document.querySelectorAll(`.card-fav[data-favid="${id}"]`).forEach(btn => {
+    btn.classList.toggle('active', idx === -1);
+    btn.innerHTML = `<i class="${idx === -1 ? 'fas' : 'far'} fa-heart"></i>`;
+  });
+}
+
+function addHistory(id) {
+  let hist = getHist().filter(h => h !== id);
+  hist.unshift(id);
+  saveHist(hist.slice(0, 100));
+}
+
+/* ─── ✅ NATIVE HTML5 PLAYER ─────────────────────────
+   Sem Fluid Player, sem Video.js — apenas <video> nativo.
+   Suporta MP4, WebM, Ogg nativamente no browser.
+──────────────────────────────────────────────────────── */
+
+function destroyPlayer() {
+  const video = document.getElementById('mainPlayer');
+  if (!video) return;
+  video.pause();
+  video.removeAttribute('src');
+  // Limpar <source> children se existirem
+  while (video.firstChild) video.removeChild(video.firstChild);
+  video.load(); // reseta o estado interno
+}
+
+function createPlayer(src) {
+  const video = document.getElementById('mainPlayer');
+  if (!video) return;
+
+  // Definir a fonte directamente no atributo src (mais compatível para MP4)
+  video.src = src;
+  video.load();
+
+  // Tentar autoplay (pode falhar em navegadores sem interacção previa)
+  video.play().catch(() => {
+    // Silencioso — utilizador clicará no play
+  });
+}
+
+/* ─── PLAYER ─────────────────────────────────────────── */
+function openPlayer(item, episode = null) {
+  currentItem = item;
+  addHistory(item.id);
+
+  const modal = document.getElementById('videoModal');
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  const isSeries = item.tipo === 'serie';
+  const base     = isSeries ? getBaseName(item.title) : null;
+  const episodes = base ? (seriesGroups[base] || []) : [];
+
+  const ep = episode || (isSeries && episodes.length ? episodes[0] : item);
+  currentEpisode = ep;
+
+  destroyPlayer();
+  createPlayer(ep.video_url);
+
+  const displayTitle = isSeries ? (base || item.title) : item.title;
+  document.getElementById('modalTitle').textContent = escapeHtml(displayTitle || '');
+
+  const meta = [
+    item.release_year && `<span class="meta-pill">${escapeHtml(item.release_year)}</span>`,
+    item.lang         && `<span class="meta-pill">${escapeHtml(item.lang)}</span>`,
+    item.duration     && `<span class="meta-pill accent"><i class="fas fa-clock" style="margin-right:4px"></i>${escapeHtml(item.duration)}</span>`,
+    isSeries && episodes.length && `<span class="meta-pill">${episodes.length} episódios</span>`,
+  ].filter(Boolean).join('');
+  document.getElementById('modalMeta').innerHTML = meta;
+
+  document.getElementById('modalDesc').textContent = item.description || '';
+
+  const cats = (item.categories || '').split(',').map(c => c.trim()).filter(Boolean);
+  document.getElementById('modalCats').innerHTML =
+    cats.map(c => `<span class="modal-cat-tag">${escapeHtml(c)}</span>`).join('');
+
+  const cast = item.cast || [];
+  document.getElementById('modalCast').innerHTML = cast.length
+    ? `<strong>Elenco:</strong> ${escapeHtml(cast.join(', '))}` : '';
+
+  const panel = document.getElementById('seriesPanel');
+  if (isSeries && episodes.length) {
+    panel.style.display = 'block';
+    buildSeriesPanel(episodes, ep);
+  } else {
+    panel.style.display = 'none';
+  }
+}
+
+function buildSeriesPanel(episodes, activeEp) {
+  const seasonNums = [...new Set(
+    episodes.map(e => { const m = e.title.match(/Season\s*(\d+)/i); return m ? +m[1] : 1; })
+  )].sort((a,b) => a-b);
+
+  const activeSeason = (() => {
+    const m = activeEp.title.match(/Season\s*(\d+)/i);
+    return m ? +m[1] : seasonNums[0];
+  })();
+
+  const sel = document.getElementById('seasonSelect');
+  sel.innerHTML = seasonNums.map(n =>
+    `<option value="${n}" ${n===activeSeason?'selected':''}>Temporada ${n}</option>`
+  ).join('');
+
+  const renderEpisodes = (season) => {
+    const eps = episodes.filter(e => {
+      const m = e.title.match(/Season\s*(\d+)/i);
+      return (m ? +m[1] : 1) === season;
+    });
+    const grid = document.getElementById('episodesGrid');
+    grid.innerHTML = eps.map((e, i) => {
+      const em = e.title.match(/Epis[oó]dio\s*(\d+)/i);
+      const num = em ? em[1] : (i+1);
+      const epTitle = e.title.split(' - ').pop();
+      const isActive = e.id === activeEp?.id;
+      return `<button class="ep-btn${isActive?' active':''}" data-epid="${escapeHtml(e.id)}">
+        Ep ${num} – ${escapeHtml(epTitle)}
+      </button>`;
+    }).join('');
+
+    grid.querySelectorAll('.ep-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ep = eps.find(e => e.id === btn.dataset.epid);
+        if (ep) {
+          destroyPlayer();
+          createPlayer(ep.video_url);
+          currentEpisode = ep;
+          grid.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+        }
+      });
+    });
+  };
+
+  renderEpisodes(activeSeason);
+  sel.onchange = () => renderEpisodes(+sel.value);
+}
+
+function closePlayer() {
+  document.getElementById('videoModal').classList.remove('open');
+  document.body.style.overflow = '';
+  destroyPlayer();
+  currentItem    = null;
+  currentEpisode = null;
+}
+
+/* ─── PROFILE MODAL ─────────────────────────────────── */
+async function showProfileModal() {
+  const user = auth.currentUser;
+  if (!user) return;
+  document.getElementById('profileModal').classList.add('open');
+  document.getElementById('profAvatar').textContent = initial(user.displayName || user.email);
+  document.getElementById('profName').textContent   = user.displayName || 'Utilizador';
+  document.getElementById('profEmail').textContent  = user.email || '—';
+  document.getElementById('profSince').textContent  = fmt(user.metadata?.creationTime);
+  try {
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    if (snap.exists()) {
+      const d = snap.data();
+      document.getElementById('profPlan').textContent  = d.plano || '—';
+      document.getElementById('profValor').textContent = d.valorPago ? `MT ${d.valorPago}` : '—';
+      const expDate = d.dataExpiracao?.toDate ? d.dataExpiracao.toDate() : new Date(d.dataExpiracao);
+      const dias    = Math.ceil((expDate - new Date()) / 86400000);
+      document.getElementById('profDias').textContent = dias > 0 ? `${dias} dias` : 'Expirado';
+      document.getElementById('profExp').textContent  = fmt(d.dataExpiracao);
+    }
+  } catch(e) { console.warn('Profile fetch:', e); }
+}
+
+function closeProfileModal() {
+  document.getElementById('profileModal').classList.remove('open');
+}
+
+/* ─── LOGOUT ────────────────────────────────────────── */
+async function performLogout() {
+  await signOut(auth);
+  window.location.href = 'index.html';
+}
+
+/* ─── PWA ───────────────────────────────────────────── */
+function initPWA() {
+  if ('serviceWorker' in navigator)
+    navigator.serviceWorker.register('sw.js').catch(console.warn);
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const btn = document.getElementById('installBtn');
+    btn.classList.add('visible');
+    btn.onclick = async () => {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') btn.classList.remove('visible');
+      deferredPrompt = null;
+    };
+  });
+}
+
+/* ─── CONNECTIVITY ──────────────────────────────────── */
+const snackbar = document.getElementById('offlineSnackbar');
+window.addEventListener('offline', () => snackbar.classList.add('show'));
+window.addEventListener('online',  () => snackbar.classList.remove('show'));
+
+/* ─── EVENT LISTENERS ───────────────────────────────── */
+document.getElementById('sidebarToggle').onclick  = () => openSidebar();
+document.getElementById('sidebarClose').onclick   = () => closeSidebar();
+document.getElementById('sidebarOverlay').onclick = () => closeSidebar();
+
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebarOverlay').classList.add('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
+
+document.getElementById('navInicio').onclick = () => {
+  currentFilter = '__all__'; activeCats.clear();
+  searchQuery = ''; document.getElementById('searchInput').value = '';
+  refreshView(); closeSidebar();
+};
+document.getElementById('navHistorico').onclick = () => {
+  currentFilter = '__historico__'; activeCats.clear();
+  refreshView(); closeSidebar();
+};
+document.getElementById('navFavoritos').onclick = () => {
+  currentFilter = '__favoritos__'; activeCats.clear();
+  refreshView(); closeSidebar();
+};
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQuery   = e.target.value.trim();
+  currentFilter = '__all__';
+  refreshView();
+});
+
+document.getElementById('userProfileIcon').onclick  = showProfileModal;
+document.getElementById('profileModalClose').onclick = closeProfileModal;
+document.getElementById('profileModal').onclick = e => {
+  if (e.target === document.getElementById('profileModal')) closeProfileModal();
+};
+
+document.getElementById('modalClose').onclick = closePlayer;
+document.getElementById('videoModal').onclick = e => {
+  if (e.target === document.getElementById('videoModal')) closePlayer();
+};
+
+document.getElementById('logoutBtn').onclick = performLogout;
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closePlayer(); closeProfileModal(); }
+});
+</script>
+</body>
+</html>
